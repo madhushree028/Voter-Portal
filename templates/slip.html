@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registration Slip & Polling Booth</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <div class="navbar">
+        <h2>🗳️ Voter Portal</h2>
+        <div class="nav-links">
+            <span style="font-weight: 600; color: var(--text-secondary);">Welcome, {{ user['name'] }}</span>
+            <button id="theme-toggle" class="btn-toggle">🌙 Mode</button>
+        </div>
+    </div>
+
+    <div class="dashboard-container">
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <h2>Navigation</h2>
+            <a href="/dashboard">👤 My Profile</a>
+            <a href="/voting">🗳️ Vote Online</a>
+            <a href="/slip" class="active">📄 Registration Slip</a>
+            <a href="#booth">🏢 Polling Booth</a>
+            <a href="/awareness">📚 Voter Awareness</a>
+            <a href="/logout">🚪 Logout</a>
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+            <h1 class="print-hide">Registration Slip</h1>
+            <p class="main-subtitle print-hide">Print or save your official voter registration slip for polling day.</p>
+
+            <!-- VOTER SLIP CARD -->
+            <div class="real-slip">
+                <div class="watermark">VOTE</div>
+                <div class="slip-header">
+                    <p>ELECTION COMMISSION OF INDIA</p>
+                    <h3>VOTER INFORMATION SLIP</h3>
+                </div>
+
+                <div class="real-slip-content">
+                    <div class="real-slip-details">
+                        <p><strong>Elector Name:</strong> {{ user.name }}</p>
+                        <p><strong>Voter ID No:</strong> {{ user.voter_id }}</p>
+                        <p><strong>Age / Gender:</strong> {% if user.age is not none %}{{ user.age }}{% else %}Not set{% endif %} / General</p>
+                        <p><strong>Email:</strong> {{ user.email }}</p>
+                        <p><strong>Ward / Area:</strong> {{ user.ward or 'Puttur Town' }}</p>
+                        <p><strong>Polling Station:</strong> {{ booth.name }}</p>
+                        <p><strong>Polling Address:</strong> {{ booth.address }}</p>
+                        <p><strong>Poll Date & Time:</strong> {{ voting_status.date }} (07:00 AM - 06:00 PM)</p>
+                    </div>
+
+                    <div>
+                        <div class="real-slip-photo">
+                            <img src="{{ url_for('static', filename=user.photo_path) }}" alt="Voter Photo">
+                        </div>
+                        <!-- Barcode Simulation -->
+                        <div style="margin-top: 15px; text-align: center;">
+                            <svg width="120" height="40" style="background: white; padding: 2px;">
+                                <rect x="5" y="5" width="2" height="30" fill="black"></rect>
+                                <rect x="10" y="5" width="4" height="30" fill="black"></rect>
+                                <rect x="18" y="5" width="1" height="30" fill="black"></rect>
+                                <rect x="22" y="5" width="3" height="30" fill="black"></rect>
+                                <rect x="28" y="5" width="2" height="30" fill="black"></rect>
+                                <rect x="33" y="5" width="4" height="30" fill="black"></rect>
+                                <rect x="40" y="5" width="1" height="30" fill="black"></rect>
+                                <rect x="44" y="5" width="2" height="30" fill="black"></rect>
+                                <rect x="50" y="5" width="4" height="30" fill="black"></rect>
+                                <rect x="58" y="5" width="2" height="30" fill="black"></rect>
+                                <rect x="63" y="5" width="3" height="30" fill="black"></rect>
+                                <rect x="68" y="5" width="1" height="30" fill="black"></rect>
+                                <rect x="72" y="5" width="4" height="30" fill="black"></rect>
+                                <rect x="78" y="5" width="2" height="30" fill="black"></rect>
+                                <rect x="83" y="5" width="1" height="30" fill="black"></rect>
+                                <rect x="87" y="5" width="3" height="30" fill="black"></rect>
+                                <rect x="93" y="5" width="2" height="30" fill="black"></rect>
+                                <rect x="98" y="5" width="4" height="30" fill="black"></rect>
+                                <rect x="105" y="5" width="1" height="30" fill="black"></rect>
+                                <rect x="110" y="5" width="3" height="30" fill="black"></rect>
+                            </svg>
+                            <span style="font-size: 8px; font-weight: 700; color: black; display: block; margin-top: 2px;">*{{ user.voter_id }}*</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="signature-row">
+                    <div>
+                        <p class="signature-line">Returning Officer (RO)</p>
+                    </div>
+                    <div>
+                        <p class="signature-line">Booth Level Officer (BLO)</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="print-section" style="text-align: center; margin-top: 20px;">
+                <button class="btn" onclick="window.print()">🖨️ Print Voter Slip</button>
+            </div>
+
+            <!-- POLLING BOOTH DETAILS -->
+            <h2 id="booth" style="margin-top: 50px;" class="print-hide">Assigned Polling Station</h2>
+            <div class="status-card print-hide" style="margin-top: 15px; display: block;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 20px;">
+                    <div>
+                        <h3 style="color: var(--primary); font-size: 20px; font-weight: 700; margin-bottom: 8px;">🏢 {{ booth.name }}</h3>
+                        <p style="color: var(--text-secondary); line-height: 1.5;">{{ booth.address }}</p>
+                        <p style="margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--text-secondary);">
+                            📍 Ward: {{ user.ward or 'Puttur Town' }} | Part No. 1 | Room No. 2
+                        </p>
+                    </div>
+                    <a href="https://www.google.com/maps/search/?api=1&query={{ booth.name|urlencode }}+{{ booth.address|urlencode }}" 
+                       target="_blank" class="btn" style="box-shadow: none; font-size: 14px; padding: 10px 20px;">
+                        🗺️ Get Directions
+                    </a>
+                </div>
+            </div>
+
+            <!-- GUIDELINES -->
+            <div class="control-box print-hide" style="margin-top: 30px;">
+                <h3>⚠️ Important Guidelines for Polling Day</h3>
+                <ul style="margin-left: 20px; color: var(--text-secondary); line-height: 1.8;">
+                    <li>Carry this Voter Slip along with a valid Government Photo ID (Aadhaar, PAN Card, Driving License).</li>
+                    <li>Mobile phones, smartwatches, and cameras are strictly prohibited inside the voting compartment.</li>
+                    <li>Report to your assigned booth between 07:00 AM and 06:00 PM.</li>
+                    <li>Do not display any party symbols or campaign within 100 meters of the polling station.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+
+</html>

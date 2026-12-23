@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voter Registration & Awareness Portal</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    
+    <!-- NAVBAR -->
+    <div class="navbar">
+        <h2>🗳️ Voter Portal</h2>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/register">Register</a>
+            <a href="/login">Login</a>
+            <a href="/awareness">Awareness</a>
+            <button id="theme-toggle" class="btn-toggle">🌙 Mode</button>
+        </div>
+    </div>
+
+    <!-- COUNTDOWN BANNER (IF ELECTION IS UPCOMING OR LIVE) -->
+    <div style="padding: 30px 8% 0;">
+        <div class="countdown-banner">
+            <div>
+                <h2>{{ voting_status.title }}</h2>
+                <p>Scheduled Poll Date: {{ voting_status.date }} (07:00 AM - 06:00 PM)</p>
+            </div>
+            {% if voting_status.status == 'before' %}
+            <div class="countdown-timer" id="countdown" data-date="{{ voting_status.date_raw }}">
+                <!-- Rendered dynamically by script.js -->
+            </div>
+            {% elif voting_status.status == 'open' %}
+            <div>
+                <span class="timer-active">🗳️ Voting is Live today!</span>
+            </div>
+            {% else %}
+            <div>
+                <span class="status rejected" style="margin: 0; color: white; background: var(--danger)">🔴 Online Poll Closed</span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <section class="hero">
+        <img src="{{ url_for('static', filename='images/home-bg.jpg') }}?v=3" alt="Home page background">
+        <div class="hero-text">
+            <h1>Make Your Voice Heard. <span>Vote.</span></h1>
+            <p>
+                Welcome to the official Voter Registration & Online Voting Portal. 
+                Register today, find your designated polling booth, download your official voter slip, and cast your ballot securely from home.
+            </p>
+            <a href="/register" class="btn">
+                Register to Vote
+            </a>
+        </div>
+         
+        <div class="hero-image">
+            <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="Voting illustration">
+        </div>
+    </section>
+
+    <!-- FEATURES SECTION -->
+    <section class="cards">
+        <div class="card">
+            <h3>Seamless Registration</h3>
+            <p>
+                Sign up in minutes with basic details and upload your profile photo to generate an official digital voter card.
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>Smart Polling Locator</h3>
+            <p>
+                Get instant details on your assigned polling booth, including full street addresses and direct map directions.
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>Secure Online Ballot</h3>
+            <p>
+                Cast your vote for your preferred candidate during election hours with multi-device verification.
+            </p>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <p>&copy; 2026 Voter Registration & Awareness Portal. Support Democracy.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+
+</html>s
+
+
+

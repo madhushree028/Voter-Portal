@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voter Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <div class="navbar">
+        <h2>🗳️ Voter Portal</h2>
+        <div class="nav-links">
+            <span style="font-weight: 600; color: var(--text-secondary);">Welcome, {{ user['name'] }}</span>
+            <button id="theme-toggle" class="btn-toggle">🌙 Mode</button>
+        </div>
+    </div>
+
+    <div class="dashboard-container">
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <h2>Navigation</h2>
+            <a href="/dashboard" class="active">👤 My Profile</a>
+            <a href="/voting">🗳️ Vote Online</a>
+            <a href="/slip">📄 Registration Slip</a>
+            <a href="/slip#booth">🏢 Polling Booth</a>
+            <a href="/awareness">📚 Voter Awareness</a>
+            <a href="/logout">🚪 Logout</a>
+        </div>
+
+        <!-- CONTENT -->
+        <div class="main-content">
+            <h1>Welcome, {{ user['name'] }}</h1>
+            <p class="main-subtitle">Manage your voter profile and election participation from your secure console.</p>
+
+            <!-- Live Countdown Timer -->
+            <div class="countdown-banner">
+                <div>
+                    <h2>{{ voting_status.title }}</h2>
+                    <p>Scheduled Poll Date: {{ voting_status.date }} (07:00 AM - 06:00 PM)</p>
+                </div>
+                {% if voting_status.status == 'before' %}
+                <div class="countdown-timer" id="countdown" data-date="{{ voting_status.date_raw }}">
+                    <!-- Loaded dynamically -->
+                </div>
+                {% elif voting_status.status == 'open' %}
+                <div>
+                    <span class="timer-active">🗳️ Voting is Live today!</span>
+                </div>
+                {% else %}
+                <div>
+                    <span class="status rejected" style="margin: 0; color: white; background: var(--danger)">🔴 Online Poll Closed</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Profile Info & Avatar Upload -->
+            <div class="profile-card">
+                <div class="profile-avatar-container">
+                    <img src="{{ url_for('static', filename=user['photo_path']) }}" alt="Voter avatar">
+                    <form action="/dashboard" method="POST" enctype="multipart/form-data" class="avatar-upload-form" id="avatar-form">
+                        <label for="avatar-input">📸
+                            <input type="file" name="photo" id="avatar-input" accept="image/*">
+                        </label>
+                    </form>
+                </div>
+                <div class="profile-details">
+                    <h2>{{ user['name'] }}</h2>
+                    <p>Email: {{ user['email'] }}</p>
+                    <p>Ward/Area: {{ user['ward'] }}</p>
+                    <span class="profile-badge">Voter ID: {{ user['voter_id'] }}</span>
+                </div>
+            </div>
+
+            <!-- Status Cards -->
+            <div class="status-grid">
+                <div class="status-card">
+                    <div class="status-icon icon-blue">👤</div>
+                    <div class="status-info">
+                        <h3>Age Status</h3>
+                        <p>{% if user['age'] is not none %}{{ user['age'] }} Years{% else %}Age not set{% endif %}</p>
+                    </div>
+                </div>
+
+                <div class="status-card">
+                    <div class="status-icon icon-green">📋</div>
+                    <div class="status-info">
+                        <h3>Eligibility</h3>
+                        <p>{% if user['age'] is not none and user['age'] >= 18 %}Eligible{% else %}Not Eligible{% endif %}</p>
+                    </div>
+                </div>
+
+                <div class="status-card">
+                    <div class="status-icon icon-amber">🗳️</div>
+                    <div class="status-info">
+                        <h3>Ballot Status</h3>
+                        <p>{% if vote %}Voted ({{ vote['candidate_name'] }}){% else %}Not Voted{% endif %}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script>
+        // Auto submit avatar form on file change
+        document.getElementById('avatar-input').addEventListener('change', function() {
+            document.getElementById('avatar-form').submit();
+        });
+    </script>
+</body>
+</html>

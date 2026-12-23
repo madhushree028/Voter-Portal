@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Voting Booth</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <div class="navbar">
+        <h2>🗳️ Voter Portal</h2>
+        <div class="nav-links">
+            <span style="font-weight: 600; color: var(--text-secondary);">Welcome, {{ user['name'] }}</span>
+            <button id="theme-toggle" class="btn-toggle">🌙 Mode</button>
+        </div>
+    </div>
+
+    <div class="dashboard-container">
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <h2>Navigation</h2>
+            <a href="/dashboard">👤 My Profile</a>
+            <a href="/voting" class="active">🗳️ Vote Online</a>
+            <a href="/slip">📄 Registration Slip</a>
+            <a href="/slip#booth">🏢 Polling Booth</a>
+            <a href="/awareness">📚 Voter Awareness</a>
+            <a href="/logout">🚪 Logout</a>
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+            <h1>Online Voting Booth</h1>
+            <p class="main-subtitle">Cast your ballot securely for the election. Note that you can only vote once.</p>
+
+            <!-- Countdown / Election Date status -->
+            <div class="countdown-banner">
+                <div>
+                    <h2>{{ voting_status.title }}</h2>
+                    <p>Poll Date: {{ voting_status.date }} (07:00 AM - 06:00 PM)</p>
+                </div>
+                {% if voting_status.status == 'before' %}
+                <div class="countdown-timer" id="countdown" data-date="{{ voting_status.date_raw }}">
+                    <!-- JS Countdown -->
+                </div>
+                {% elif voting_status.status == 'open' %}
+                <div>
+                    <span class="timer-active">🗳️ Voting is Live today!</span>
+                </div>
+                {% else %}
+                <div>
+                    <span class="status rejected" style="margin: 0; color: white; background: var(--danger)">🔴 Online Poll Closed</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Main Voting Box -->
+            <div class="control-box">
+                {% if vote %}
+                <h3 style="color: var(--success); display: flex; align-items: center; gap: 8px;">
+                    <span>✔️ Ballot Successfully Cast</span>
+                </h3>
+                <div class="alert alert-success" style="margin-top: 15px;">
+                    You have successfully submitted your vote for <strong>{{ vote.candidate_name }}</strong>. 
+                    Thank you for participating in the democratic process. Your vote hash is #VOTE-{{ vote.id }}-ECI.
+                </div>
+
+                {% elif voting_status.status != 'open' %}
+                <h3>Voting Currently Offline</h3>
+                <p style="color: var(--text-secondary); margin-top: 8px;">
+                    Online ballots can only be cast on the scheduled election day ({{ voting_status.date }}). 
+                    Please return to this page during voting hours to cast your ballot.
+                </p>
+
+                {% elif user.age is not none and user.age >= 18 %}
+                <h3>Select Your Candidate</h3>
+                <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 20px;">
+                    Select one candidate from the list below and click the submit button.
+                </p>
+
+                <form method="POST" action="/vote" class="vote-form">
+                    <div class="candidate-list">
+                        {% for candidate in candidates %}
+                        <label class="candidate-card" onclick="highlightCard(this)">
+                            <input type="radio" name="candidate_id" value="{{ candidate.id }}" required>
+                            <div class="candidate-symbol">
+                                <img src="{{ url_for('static', filename=candidate.symbol) }}" alt="Symbol">
+                            </div>
+                            <div class="candidate-info">
+                                <strong>{{ candidate.name }}</strong>
+                                <p>{{ candidate.party }}</p>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+
+                    <button type="submit" style="margin-top: 25px;">Submit Secure Vote</button>
+                </form>
+
+                {% else %}
+                <div class="alert alert-error">
+                    <span>⚠️ You are not eligible to vote because your registered age is under 18 years.</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script>
+        function highlightCard(element) {
+            // Remove selection class from all cards
+            document.querySelectorAll('.candidate-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            // Add selection class to clicked card
+            element.classList.add('selected');
+        }
+    </script>
+</body>
+
+</html>
+

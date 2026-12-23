@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Registration Page</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="form-container">
+
+        <form method="POST">
+
+            <h2>User Registration</h2>
+
+            <input type="text"
+                   name="name"
+                   placeholder="Enter Your Name"
+                   value="{{ name or '' }}"
+                   required>
+
+            <input type="email"
+                   name="email"
+                   placeholder="Enter Your Email"
+                   value="{{ email or '' }}"
+                   required>
+
+            <input type="password"
+                   name="password"
+                   placeholder="Enter Password"
+                   required>
+
+            <input type="number"
+                   name="age"
+                   placeholder="Enter Your Age"
+                   min="1"
+                   value="{{ age or '' }}"
+                   required>
+
+            <select name="ward" required>
+                <option value="">Select Your Ward / Area</option>
+                <option value="Puttur Town" {% if ward == 'Puttur Town' %}selected{% endif %}>Puttur Town</option>
+                <option value="Bolwar" {% if ward == 'Bolwar' %}selected{% endif %}>Bolwar</option>
+                <option value="Kabaka" {% if ward == 'Kabaka' %}selected{% endif %}>Kabaka</option>
+                <option value="Nelyadi" {% if ward == 'Nelyadi' %}selected{% endif %}>Nelyadi</option>
+                <option value="Darbe" {% if ward == 'Darbe' %}selected{% endif %}>Darbe</option>
+            </select>
+
+            {% if error %}
+            <p class="error-message">
+                {{ error }}
+            </p>
+            {% endif %}
+
+            <button type="submit">
+                Register
+            </button>
+
+            <p class="login-link">
+                Already have an account?
+                <a href="/login">Login</a>
+            </p>
+
+        </form>
+
+    </div>
+
+</body>
+
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="voterAwarenessApp">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voting Awareness & Quiz</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
+    <!-- AngularJS CDN -->
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+</head>
+
+<body ng-controller="AwarenessController">
+
+    <!-- NAVBAR -->
+    <div class="navbar">
+        <h2>🗳️ Voter Portal</h2>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            {% if session.get('user_id') %}
+            <a href="/dashboard">Dashboard</a>
+            {% else %}
+            <a href="/login">Login</a>
+            {% endif %}
+            <button id="theme-toggle" class="btn-toggle">🌙 Mode</button>
+        </div>
+    </div>
+
+    <!-- AWARENESS CONTAINER -->
+    <div class="main-content" style="max-width: 1000px; margin: 0 auto; padding: 40px 20px;">
+        <div style="text-align: center; margin-bottom: 40px;">
+            <h1 style="font-size: 36px; font-weight: 800; color: var(--primary);">Voter Awareness & Education</h1>
+            <p style="color: var(--text-secondary); margin-top: 8px;">Learn your rights, verify polling booth requirements, and test your knowledge!</p>
+        </div>
+
+        <!-- SECTION 1: SEARCHABLE FAQ SECTION (ANGULARJS DYNAMIC FILTER) -->
+        <div class="control-box" style="margin-bottom: 40px;">
+            <h3 style="margin-bottom: 8px;">🔍 Electoral Guidelines Search</h3>
+            <p style="color: var(--text-secondary); margin-bottom: 20px;">Type anything below to search through rules and guidelines in real time.</p>
+            
+            <input type="text" placeholder="Search guidelines (e.g. 'Aadhaar', 'Ink', 'Age', 'Confidential')..." 
+                   ng-model="searchQuery" style="width: 100%; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 15px; margin-bottom: 25px; outline: none; background-color: var(--bg-primary); color: var(--text-primary);">
+
+            <div class="cards" style="padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+                {% raw %}
+                <div class="card" style="width: auto; padding: 25px;" ng-repeat="faq in faqs | filter:searchQuery">
+                    <h3 style="font-size: 18px; color: var(--primary); margin-bottom: 8px;">🎈 {{ faq.question }}</h3>
+                    <p style="color: var(--text-secondary); font-size: 14px; line-height: 1.5;">{{ faq.answer }}</p>
+                </div>
+                {% endraw %}
+            </div>
+            
+            {% raw %}
+            <div style="text-align: center; margin-top: 20px;" ng-show="(faqs | filter:searchQuery).length == 0">
+                <p class="status rejected" style="color: var(--danger); background: var(--danger-light);">No guidelines matched your search query. Try another keyword!</p>
+            </div>
+            {% endraw %}
+        </div>
+
+        <!-- SECTION 2: INTERACTIVE QUIZ GAME (ANGULARJS INTERACTION) -->
+        <div class="control-box" style="max-width: 700px; margin: 0 auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3 style="color: var(--success); margin: 0;">🧠 Electoral Literacy Quiz</h3>
+                <span style="font-size: 12px; font-weight: 700; background: var(--success-light); color: var(--success); padding: 4px 10px; border-radius: var(--radius-sm);">AngularJS Widget</span>
+            </div>
+            <p style="color: var(--text-secondary); margin-bottom: 25px;">Test your knowledge of the democratic process. Answer the questions below to verify your eligibility understanding.</p>
+
+            <form ng-submit="submitQuiz()" ng-hide="quizSubmitted" class="vote-form" style="box-shadow: none; border: none; padding: 0; width: 100%;">
+                {% raw %}
+                <div ng-repeat="q in quizQuestions" style="margin-bottom: 25px; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-primary);">
+                    <h4 style="font-size: 16px; font-weight: 700; margin-bottom: 12px;">{{ $index + 1 }}. {{ q.question }}</h4>
+                    <div ng-repeat="option in q.options" style="margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+                        <input type="radio" name="quiz_q_{{ $parent.$index }}" id="q_{{ $parent.$index }}_{{ $index }}" 
+                               ng-model="q.selected" ng-value="option" style="width: auto; margin: 0; cursor: pointer;" required>
+                        <label for="q_{{ $parent.$index }}_{{ $index }}" style="margin: 0; cursor: pointer; color: var(--text-secondary); font-size: 14px;">{{ option }}</label>
+                    </div>
+                </div>
+                {% endraw %}
+                <button type="submit" style="margin-top: 15px;">Submit Answers</button>
+            </form>
+
+            <!-- QUIZ RESULTS SCREEN -->
+            <div ng-show="quizSubmitted" style="text-align: center; padding: 10px;">
+                <div style="margin-bottom: 30px;">
+                    {% raw %}
+                    <h2 ng-class="score >= 2 ? 'status approved' : 'status rejected'" style="font-size: 28px; font-weight: 800; padding: 12px 24px;">
+                        Score: {{ score }} / {{ quizQuestions.length }}
+                    </h2>
+                    <h4 style="font-weight: 700; margin-top: 15px; color: var(--text-primary);">
+                        {{ score >= 2 ? 'Excellent! You are an informed citizen.' : 'Keep learning! Review the guidelines search above.' }}
+                    </h4>
+                    {% endraw %}
+                </div>
+
+                <div style="text-align: left; margin-bottom: 30px; display: flex; flex-direction: column; gap: 12px;">
+                    {% raw %}
+                    <div ng-repeat="q in quizQuestions" style="padding: 15px; border-left: 4px solid; border-radius: var(--radius-sm); background: var(--bg-primary);"
+                         ng-class="q.selected === q.answer ? 'border-success' : 'border-danger'">
+                        <h5 style="font-size: 14px; font-weight: 700; margin-bottom: 4px;">{{ q.question }}</h5>
+                        <p style="font-size: 13px; margin-bottom: 2px;">Your Selection: <strong ng-class="q.selected === q.answer ? 'text-success' : 'text-danger'">{{ q.selected }}</strong></p>
+                        <p style="font-size: 13px; margin-bottom: 0;" ng-if="q.selected !== q.answer">Correct Answer: <strong class="text-success">{{ q.answer }}</strong></p>
+                    </div>
+                    {% endraw %}
+                </div>
+
+                <button class="btn" ng-click="resetQuiz()" style="box-shadow: none;">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <p>&copy; 2026 Voter Registration & Awareness Portal. Educating Citizens.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+    <!-- AngularJS Script -->
+    <script>
+        var app = angular.module('voterAwarenessApp', []);
+        
+        app.controller('AwarenessController', ['$scope', function($scope) {
+            // FAQs List
+            $scope.faqs = [
+                {
+                    question: "Why is voting crucial for citizens?",
+                    answer: "Voting is the foundation of democracy. By voting, you choose the leaders who make laws and represent your community. It directly impacts policies on healthcare, schooling, and infrastructure."
+                },
+                {
+                    question: "What documents are required at the polling booth?",
+                    answer: "Carry your printed Voter Information Slip along with any official photo ID card: Aadhaar Card, EPIC (Voter ID), PAN Card, Driving License, or Passport."
+                },
+                {
+                    question: "What is the minimum age to register to vote?",
+                    answer: "You must be exactly 18 years of age or older on the qualifying date of the electoral roll revision to register and participate in voting."
+                },
+                {
+                    question: "Are mobile phones allowed inside the voting booth?",
+                    answer: "No, carrying mobile phones, cameras, smartwatches, or recording devices inside the voting compartment is strictly prohibited by law."
+                },
+                {
+                    question: "How is my vote kept confidential?",
+                    answer: "Elections use secret ballots. The Electronic Voting Machine (EVM) does not record who cast which vote, and nobody is allowed to enter the voting screen compartment with you."
+                },
+                {
+                    question: "What is the toll-free voter helpline phone number?",
+                    answer: "You can dial the National Toll-Free Helpline at 1950 for any questions regarding registration status, electoral rolls, or booth locations."
+                }
+            ];
+
+            // Quiz Questions
+            $scope.quizQuestions = [
+                {
+                    question: "What is the minimum age required to register as a voter?",
+                    options: ["16 Years", "18 Years", "21 Years", "25 Years"],
+                    answer: "18 Years",
+                    selected: null
+                },
+                {
+                    question: "Which of the following is NOT allowed inside the voting booth?",
+                    options: ["Government ID Proof", "Voter Slip", "Mobile Phone", "Spectacles"],
+                    answer: "Mobile Phone",
+                    selected: null
+                },
+                {
+                    question: "What color is the indelible ink marked on your finger after voting?",
+                    options: ["Red", "Green", "Blue/Purple", "Black"],
+                    answer: "Blue/Purple",
+                    selected: null
+                }
+            ];
+
+            $scope.quizSubmitted = false;
+            $scope.score = 0;
+
+            // Submit Quiz
+            $scope.submitQuiz = function() {
+                $scope.score = 0;
+                angular.forEach($scope.quizQuestions, function(q) {
+                    if (q.selected === q.answer) {
+                        $scope.score++;
+                    }
+                });
+                $scope.quizSubmitted = true;
+            };
+
+            // Reset Quiz
+            $scope.resetQuiz = function() {
+                angular.forEach($scope.quizQuestions, function(q) {
+                    q.selected = null;
+                });
+                $scope.score = 0;
+                $scope.quizSubmitted = false;
+            };
+        }]);
+    </script>
+
+</body>
+
+</html>
+

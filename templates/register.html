@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voter Registration</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .page-background {
+            position: fixed;
+            inset: 0;
+            background: url("{{ url_for('static', filename='images/register.jpg.jpg') }}?v=3") no-repeat center center;
+            background-size: 100% 100%;
+            z-index: -1;
+        }
+        .form-container {
+            background: transparent;
+            justify-content: flex-end;
+            padding-right: 8%;
+            min-height: 100vh;
+        }
+        .auth-page {
+            max-width: 480px;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            box-shadow: 0 20px 40px rgba(15, 23, 42, 0.15);
+        }
+        .auth-page form {
+            width: 100% !important;
+            padding: 40px 35px;
+        }
+        @media (max-width: 768px) {
+            .form-container {
+                justify-content: center;
+                padding: 20px;
+            }
+            .auth-page {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-background"></div>
+    <div class="form-container">
+        <div class="auth-page">
+
+
+            <form method="POST" enctype="multipart/form-data">
+                <h2>Voter Registration</h2>
+                <p class="form-subtitle">Create your voter profile to get your registration slip and vote online.</p>
+
+                {% if error %}
+                <div class="alert alert-error alert-auto-close">
+                    <span>⚠️ {{ error }}</span>
+                </div>
+                {% endif %}
+
+                <div class="form-group">
+                    <input type="text" name="voter_id" id="voter_id" placeholder="Voter ID Card Number (e.g. ECI1234567)" value="{{ voter_id or '' }}" required>
+                </div>
+
+                <div class="form-group">
+                    <input type="text" name="name" id="name" placeholder="Full Name" value="{{ name or '' }}" required>
+                </div>
+
+                <div class="form-group">
+                    <input type="email" name="email" id="email" placeholder="Email Address (name@example.com)" value="{{ email or '' }}" required>
+                </div>
+
+                <div class="form-group">
+                    <div class="password-wrapper">
+                        <input type="password" name="password" id="password" placeholder="Password" required>
+                        <span class="password-toggle">👁️</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <input type="number" name="age" id="age" placeholder="Age (Must be 18 or older)" min="1" value="{{ age or '' }}" required>
+                </div>
+
+                <div class="form-group">
+                    <select name="ward" id="ward" required>
+                        <option value="">Select Ward / Area</option>
+                        <option value="Puttur Town" {% if ward == 'Puttur Town' %}selected{% endif %}>Puttur Town</option>
+                        <option value="Bolwar" {% if ward == 'Bolwar' %}selected{% endif %}>Bolwar</option>
+                        <option value="Kabaka" {% if ward == 'Kabaka' %}selected{% endif %}>Kabaka</option>
+                        <option value="Nelyadi" {% if ward == 'Nelyadi' %}selected{% endif %}>Nelyadi</option>
+                        <option value="Darbe" {% if ward == 'Darbe' %}selected{% endif %}>Darbe</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="file-upload-wrapper" for="photo" style="display: block; cursor: pointer;">
+                        <input type="file" name="photo" id="photo" accept="image/*">
+                        <span id="file-chosen">📸 Click to upload profile photo</span>
+                    </label>
+                </div>
+
+                <button type="submit">Register Now</button>
+                <p class="login-link">Already have an account? <a href="/login">Login</a></p>
+                <p class="login-link" style="margin-top: 10px;"><a href="/">← Back to Home</a></p>
+            </form>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script>
+        // Update file input text when a file is selected
+        const fileInput = document.getElementById('photo');
+        const fileChosen = document.getElementById('file-chosen');
+        if (fileInput && fileChosen) {
+            fileInput.addEventListener('change', function(){
+                if (this.files && this.files.length > 0) {
+                    fileChosen.textContent = '✔️ ' + this.files[0].name;
+                } else {
+                    fileChosen.textContent = '📸 Click to upload profile photo';
+                }
+            });
+        }
+    </script>
+
+</body>
+</html>
+

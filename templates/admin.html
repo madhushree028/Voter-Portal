@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Election Console</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <!-- Main portal CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        /* Custom overrides to integrate Bootstrap 5 beautifully with style.css */
+        .sidebar a {
+            cursor: pointer;
+        }
+        .admin-tab-pane {
+            animation: fadeIn 0.4s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .metric-card {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            background: var(--bg-secondary);
+            transition: var(--transition);
+        }
+        .metric-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-lg);
+        }
+        .table-responsive {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            background: var(--bg-secondary);
+        }
+        .card {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            background: var(--bg-secondary);
+            padding: 0;
+        }
+        .form-control, .form-select {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 10px 14px;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+        }
+        .form-control:focus, .form-select:focus {
+            background-color: var(--bg-secondary);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+        .badge-status {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: var(--radius-full);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <div class="navbar">
+        <h2>🛡️ Admin Console</h2>
+        <div class="nav-links">
+            <span style="font-weight: 700; color: var(--primary);">System Administrator</span>
+            <a href="/logout">Logout</a>
+            <button id="theme-toggle" class="btn-toggle">🌙 Mode</button>
+        </div>
+    </div>
+
+    <!-- MAIN ADMIN CONTAINER -->
+    <div class="dashboard-container">
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <h2>Electoral Controls</h2>
+            <a href="#" class="active" data-tab-target="#pane-dashboard">📊 Dashboard</a>
+            <a href="#" data-tab-target="#pane-candidates">📋 Candidates</a>
+            <a href="#" data-tab-target="#pane-voters">👥 Voters Roll</a>
+            <a href="#" data-tab-target="#pane-booths">🏢 Polling Booths</a>
+            <a href="#" data-tab-target="#pane-settings">⚙️ Settings</a>
+            <a href="/logout">🚪 Logout</a>
+        </div>
+
+        <!-- CONTENT AREA -->
+        <div class="main-content">
+            
+            <!-- PANE 1: DASHBOARD -->
+            <div id="pane-dashboard" class="admin-tab-pane">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h1 class="fw-bold text-dark">Electoral Dashboard</h1>
+                        <p class="text-muted mb-0">Overview of active voting parameters, session statuses, and voter turnout.</p>
+                    </div>
+                </div>
+
+                <!-- Session Status Warning / Success banner -->
+                {% if voting_status.session_status == 'open' %}
+                <div class="alert alert-success d-flex align-items-center justify-content-between p-4 mb-4 shadow-sm" role="alert">
+                    <div>
+                        <h4 class="alert-heading fw-bold mb-1"><i class="bi bi-check-circle-fill"></i> Voting Session is LIVE</h4>
+                        <p class="mb-0 text-secondary">Voters can log in, download slips, and cast their secure online ballots.</p>
+                    </div>
+                    <form method="POST" action="/admin" class="m-0" style="background: none; box-shadow: none; padding: 0; width: auto;">
+                        <input type="hidden" name="action" value="stop_voting">
+                        <button type="submit" class="btn btn-warning fw-bold px-4 py-2 border-0 shadow-sm"><i class="bi bi-stop-circle-fill me-1"></i> Close Session</button>
+                    </form>
+                </div>
+                {% else %}
+                <div class="alert alert-secondary d-flex align-items-center justify-content-between p-4 mb-4 shadow-sm" role="alert">
+                    <div>
+                        <h4 class="alert-heading fw-bold mb-1"><i class="bi bi-lock-fill"></i> Voting Session is CLOSED</h4>
+                        <p class="mb-0 text-secondary">Voters cannot cast their ballots online. Access to the ballot box page is locked.</p>
+                    </div>
+                    <form method="POST" action="/admin" class="m-0" style="background: none; box-shadow: none; padding: 0; width: auto;">
+                        <input type="hidden" name="action" value="start_voting">
+                        <button type="submit" class="btn btn-success fw-bold px-4 py-2 border-0 shadow-sm text-white"><i class="bi bi-play-circle-fill me-1"></i> Open Session</button>
+                    </form>
+                </div>
+                {% endif %}
+
+                <!-- Metrics Cards -->
+                <div class="row g-4 mb-4">
+                    <div class="col-md-4">
+                        <div class="metric-card p-4 shadow-sm d-flex align-items-center justify-content-between">
+                            <div>
+                                <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 12px; letter-spacing: 0.05em;">Registered Voters</h6>
+                                <h2 class="fw-bold text-dark mb-0">{{ total_voters }}</h2>
+                            </div>
+                            <div class="status-icon icon-blue">👥</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="metric-card p-4 shadow-sm d-flex align-items-center justify-content-between">
+                            <div>
+                                <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 12px; letter-spacing: 0.05em;">Ballots Cast</h6>
+                                <h2 class="fw-bold text-dark mb-0">{{ total_votes }}</h2>
+                            </div>
+                            <div class="status-icon icon-green">🗳️</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="metric-card p-4 shadow-sm d-flex align-items-center justify-content-between">
+                            <div>
+                                <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 12px; letter-spacing: 0.05em;">Voter Turnout</h6>
+                                <h2 class="fw-bold text-dark mb-0">{{ turnout }}%</h2>
+                            </div>
+                            <div class="status-icon icon-amber">📈</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4">
+                    <!-- Live Vote Share -->
+                    <div class="col-lg-8">
+                        <div class="card p-4 shadow-sm h-100">
+                            <h4 class="fw-bold text-dark mb-4"><i class="bi bi-bar-chart-fill text-primary"></i> Live Vote Share Distribution</h4>
+                            <div class="d-flex flex-column gap-4">
+                                {% for result in vote_results %}
+                                {% set pct = (result.total_votes / total_votes * 100)|round(1) if total_votes > 0 else 0 %}
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <img src="{{ url_for('static', filename=result.symbol) }}" alt="Symbol" style="width: 24px; height: 24px; object-fit: contain;">
+                                            <strong class="text-dark">{{ result.name }}</strong>
+                                            <span class="text-muted fs-7">({{ result.party }})</span>
+                                        </div>
+                                        <span class="fw-bold text-primary">{{ result.total_votes }} votes ({{ pct }}%)</span>
+                                    </div>
+                                    <!-- Bootstrap Progress Bar -->
+                                    <div class="progress" style="height: 12px; background-color: var(--bg-primary);">
+                                        <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary"
+                                             role="progressbar" data-width="{{ pct }}%" aria-valuenow="{{ pct }}"
+                                             aria-valuemin="0" aria-valuemax="100">
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                                {% if total_votes == 0 %}
+                                <div class="text-center py-4 text-muted">
+                                    <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                    No votes have been recorded yet in this election.
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ward Wise Distribution -->
+                    <div class="col-lg-4">
+                        <div class="card p-4 shadow-sm h-100">
+                            <h4 class="fw-bold text-dark mb-4"><i class="bi bi-geo-fill text-danger"></i> Voters by Ward</h4>
+                            <div class="table-responsive" style="border: none;">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead>
+                                        <tr class="table-light">
+                                            <th>Ward</th>
+                                            <th class="text-end">Registered</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for ws in ward_stats %}
+                                        <tr>
+                                            <td><strong>{{ ws.ward }}</strong></td>
+                                            <td class="text-end fw-bold text-primary">{{ ws.count }}</td>
+                                        </tr>
+                                        {% else %}
+                                        <tr>
+                                            <td colspan="2" class="text-center text-muted py-3">No registrations found.</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANE 2: CANDIDATES -->
+            <div id="pane-candidates" class="admin-tab-pane d-none">
+                <div class="mb-4">
+                    <h1 class="fw-bold text-dark">Candidate Management</h1>
+                    <p class="text-muted">Register new electoral candidates or moderate existing profiles.</p>
+                </div>
+
+                <div class="row g-4">
+                    <!-- Left: Form to Add Candidate -->
+                    <div class="col-md-5">
+                        <div class="card p-4 shadow-sm">
+                            <h4 class="fw-bold text-dark mb-3"><i class="bi bi-plus-circle-fill text-success"></i> Add New Candidate</h4>
+                            <form method="POST" action="/admin" enctype="multipart/form-data" style="background: none; box-shadow: none; padding: 0; width: 100%;">
+                                <input type="hidden" name="action" value="add_candidate">
+                                
+                                <div class="form-group mb-3">
+                                    <label for="cand_name" class="form-label fw-bold text-muted small">Candidate Name</label>
+                                    <input type="text" name="name" id="cand_name" class="form-control" placeholder="e.g. Asha K" required>
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label for="cand_party" class="form-label fw-bold text-muted small">Political Party</label>
+                                    <input type="text" name="party" id="cand_party" class="form-control" placeholder="e.g. People Welfare Party" required>
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label for="symbol_file" class="form-label fw-bold text-muted small">Party Symbol (Image File)</label>
+                                    <input type="file" name="symbol_file" id="symbol_file" class="form-control" accept="image/*">
+                                </div>
+
+                                <button type="submit" class="btn btn-primary w-100 fw-bold py-2 mt-2 border-0 shadow-sm">Add Candidate</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Right: Candidates Directory List -->
+                    <div class="col-md-7">
+                        <div class="card p-4 shadow-sm">
+                            <h4 class="fw-bold text-dark mb-3"><i class="bi bi-list-stars text-primary"></i> Candidate Directory</h4>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Symbol</th>
+                                            <th>Candidate</th>
+                                            <th>Party</th>
+                                            <th class="text-center">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for result in vote_results %}
+                                        <tr>
+                                            <td>
+                                                <div class="border rounded p-1 bg-white" style="width: 42px; height: 42px; display: flex; align-items: center; justify-content: center;">
+                                                    <img src="{{ url_for('static', filename=result.symbol) }}" alt="Logo" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                                </div>
+                                            </td>
+                                            <td><strong class="text-dark">{{ result.name }}</strong></td>
+                                            <td class="text-secondary">{{ result.party }}</td>
+                                            <td class="text-center">
+                                                <form method="POST" action="/admin" onsubmit="return confirm('Are you sure you want to delete this candidate?');" style="background: none; box-shadow: none; padding: 0; display: inline-block; width: auto;">
+                                                    <input type="hidden" name="action" value="delete_candidate">
+                                                    <input type="hidden" name="candidate_id" value="{{ result.id }}">
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm px-3 border-0"><i class="bi bi-trash3-fill"></i> Delete</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                        {% else %}
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted py-4">No candidates registered yet.</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANE 3: VOTERS ROLL -->
+            <div id="pane-voters" class="admin-tab-pane d-none">
+                <div class="mb-4">
+                    <h1 class="fw-bold text-dark">Voter Roll Moderation</h1>
+                    <p class="text-muted">Review, verify, and moderate registered voters in the database.</p>
+                </div>
+
+                <div class="card p-4 shadow-sm">
+                    <h4 class="fw-bold text-dark mb-3"><i class="bi bi-person-lines-fill text-primary"></i> Registered Voters</h4>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Voter ID</th>
+                                    <th>Voter</th>
+                                    <th>Email</th>
+                                    <th>Age</th>
+                                    <th>Ward</th>
+                                    <th class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for u in users %}
+                                <tr>
+                                    <td><span class="badge bg-secondary font-monospace">{{ u.voter_id }}</span></td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-3">
+                                            <img src="{{ url_for('static', filename=u.photo_path) }}" alt="Avatar" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border);">
+                                            <strong class="text-dark">{{ u.name }}</strong>
+                                        </div>
+                                    </td>
+                                    <td class="text-secondary">{{ u.email }}</td>
+                                    <td>{% if u.age is not none %}{{ u.age }} yrs{% else %}Not set{% endif %}</td>
+                                    <td><span class="badge bg-light text-dark border">{{ u.ward }}</span></td>
+                                    <td class="text-center">
+                                        <form method="POST" action="/admin" onsubmit="return confirm('Are you sure you want to delete this voter and revoke their vote?');" style="background: none; box-shadow: none; padding: 0; display: inline-block; width: auto;">
+                                            <input type="hidden" name="action" value="delete_user">
+                                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm px-3 border-0"><i class="bi bi-trash3-fill"></i> Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-4">No registered voters found.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANE 4: POLLING BOOTHS -->
+            <div id="pane-booths" class="admin-tab-pane d-none">
+                <div class="mb-4">
+                    <h1 class="fw-bold text-dark">Polling Station Assignment</h1>
+                    <p class="text-muted">Assign and update polling booth stations and addresses based on voter wards.</p>
+                </div>
+
+                <!-- Form to Add/Update Booth (with editable Ward field) -->
+                <div class="card p-4 shadow-sm mb-4">
+                    <h4 class="fw-bold text-dark mb-3"><i class="bi bi-plus-circle-fill text-success"></i> Add New Ward Polling Station</h4>
+                    <form method="POST" action="/admin" class="row g-3 align-items-end" style="background: none; box-shadow: none; padding: 0; width: 100%;">
+                        <input type="hidden" name="action" value="update_booth">
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold text-muted small">Ward Name</label>
+                            <input type="text" name="ward" class="form-control" placeholder="e.g. Darbe" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold text-muted small">Polling Station Name</label>
+                            <input type="text" name="name" class="form-control" placeholder="e.g. Govt High School Darbe" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold text-muted small">Address / Street</label>
+                            <input type="text" name="address" class="form-control" placeholder="e.g. Darbe, Puttur" required>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-success w-100 fw-bold py-2 mt-2 border-0 text-white"><i class="bi bi-plus-lg"></i> Add Booth</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- List of existing booth forms -->
+                <div class="card p-4 shadow-sm">
+                    <h4 class="fw-bold text-dark mb-4"><i class="bi bi-geo-alt-fill text-primary"></i> Edit Assigned Polling Booths (Real-time update)</h4>
+                    <div class="d-flex flex-column gap-3">
+                        {% for booth in booths %}
+                        <form method="POST" action="/admin" class="row g-3 align-items-end p-3 border rounded bg-white shadow-sm" style="background: none; box-shadow: none; width: 100%;">
+                            <input type="hidden" name="action" value="update_booth">
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold text-muted small">Ward / Area</label>
+                                <input type="text" name="ward" class="form-control bg-light fw-bold" value="{{ booth.ward }}" readonly>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold text-muted small">Polling Station Name</label>
+                                <input type="text" name="name" class="form-control" value="{{ booth.name }}" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold text-muted small">Address</label>
+                                <input type="text" name="address" class="form-control" value="{{ booth.address }}" required>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-primary w-100 fw-bold py-2 border-0"><i class="bi bi-save2-fill"></i> Update</button>
+                            </div>
+                        </form>
+                        {% else %}
+                        <div class="text-center py-4 text-muted">No polling booth mappings found in the database.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANE 5: SETTINGS -->
+            <div id="pane-settings" class="admin-tab-pane d-none">
+                <div class="mb-4">
+                    <h1 class="fw-bold text-dark">Election Parameters</h1>
+                    <p class="text-muted">Configure portal settings, dates, and administrative actions.</p>
+                </div>
+
+                <div class="row g-4">
+                    <!-- Config Settings Form -->
+                    <div class="col-md-7">
+                        <div class="card p-4 shadow-sm">
+                            <h4 class="fw-bold text-dark mb-3"><i class="bi bi-sliders text-primary"></i> General Settings</h4>
+                            <form method="POST" action="/admin" style="background: none; box-shadow: none; padding: 0; width: 100%;">
+                                <input type="hidden" name="action" value="update_settings">
+                                
+                                <div class="form-group mb-3">
+                                    <label for="election_title" class="form-label fw-bold text-muted small">Election Title</label>
+                                    <input type="text" name="election_title" id="election_title" class="form-control" value="{{ voting_status.title }}" required>
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label for="voting_date" class="form-label fw-bold text-muted small">Election Poll Date</label>
+                                    <input type="date" name="voting_date" id="voting_date" class="form-control" value="{{ voting_status.date_raw }}" required>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary w-100 fw-bold py-2 border-0 shadow-sm">Update settings</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Danger Zone Section -->
+                    <div class="col-md-5">
+                        <div class="card border-danger shadow-sm">
+                            <div class="card-header bg-danger text-white fw-bold py-3">
+                                <i class="bi bi-exclamation-triangle-fill"></i> Danger Zone
+                            </div>
+                            <div class="card-body bg-light p-4">
+                                <h5 class="fw-bold text-danger mb-2">Reset Election Database</h5>
+                                <p class="text-muted small">Wipe all cast ballots from the system. This action deletes all logs in the <code>votes</code> table. Registered voters are preserved, but their eligibility resets so they can cast votes again.</p>
+                                <form method="POST" action="/admin" onsubmit="return confirm('WARNING: Are you sure you want to RESET the election? This will permanently delete all cast votes! This action CANNOT be undone.');" style="background: none; box-shadow: none; padding: 0; width: 100%;">
+                                    <input type="hidden" name="action" value="reset_election">
+                                    <button type="submit" class="btn btn-outline-danger fw-bold w-100"><i class="bi bi-trash3-fill"></i> Delete All Ballots & Reset</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <p>&copy; 2026 Voter Registration & Awareness Portal. Admin Console.</p>
+    </footer>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom portal script -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script>
+        // Tab switching and persistence implementation
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabs = document.querySelectorAll('.sidebar [data-tab-target]');
+            const panes = document.querySelectorAll('.admin-tab-pane');
+
+            document.querySelectorAll('.progress-bar[data-width]').forEach(progressBar => {
+                progressBar.style.width = progressBar.dataset.width;
+            });
+
+            const activateTab = (targetSelector) => {
+                tabs.forEach(link => {
+                    if (link.getAttribute('data-tab-target') === targetSelector) {
+                        link.classList.add('active');
+                    } else {
+                        link.classList.remove('active');
+                    }
+                });
+
+                panes.forEach(pane => {
+                    if (`#${pane.id}` === targetSelector) {
+                        pane.classList.remove('d-none');
+                    } else {
+                        pane.classList.add('d-none');
+                    }
+                });
+
+                localStorage.setItem('activeAdminTab', targetSelector);
+            };
+
+            tabs.forEach(tabLink => {
+                tabLink.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const target = tabLink.getAttribute('data-tab-target');
+                    activateTab(target);
+                });
+            });
+
+            // Restore active tab from localStorage if it exists, default to dashboard
+            const savedTab = localStorage.getItem('activeAdminTab');
+            if (savedTab && document.querySelector(savedTab)) {
+                activateTab(savedTab);
+            } else {
+                activateTab('#pane-dashboard');
+            }
+        });
+    </script>
+</body>
+
+</html>
